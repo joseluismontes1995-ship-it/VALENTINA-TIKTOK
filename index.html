@@ -54,7 +54,7 @@ function decir(frase,moverBoca,alTerminar){
  if(!vozActivada){setTimeout(fin,frase.length*90+800);return;}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(frase);
- u.lang='es-ES';u.rate=0.95;u.pitch=1.6;
+ u.lang='es-ES';u.rate=0.92;u.pitch=1.15;
  const v=vozFemenina();
  if(v)u.voice=v;
  u.onend=fin;u.onerror=fin;
@@ -66,7 +66,7 @@ btnVoz.addEventListener('click',()=>{
  btnVoz.textContent=vozActivada?'🔊 Voz activada':'🔇 Activar voz';
  btnVoz.style.background=vozActivada?'#fe2c55':'#555';
  if(vozActivada){
-  decir('Hola, soy Valentina. Ya podés escribirme.',true,()=>{img.src='fondo.jpg'});
+  decir('Hola... soy Valentina. Ya podés, escribirme.',true,()=>{img.src='fondo.jpg'});
  }else{
   speechSynthesis.cancel();
   img.src='fondo.jpg';
@@ -75,14 +75,14 @@ btnVoz.addEventListener('click',()=>{
 function responder(c){
  c=c.toLowerCase();
  if(/fea|tonta|idiota|callate|cállate|asco|odio/.test(c))
-  return{mueca:'enojada.jpg',frase:elegir(['¿Perdón? A mí no me hablás así.','Uy, qué valiente detrás de una pantalla.','Con esa actitud no conquistás ni un vaso de agua.'])};
+  return{mueca:'enojada.jpg',frase:elegir(['¿Perdón?... A mí, no me hablás así.','Uy... qué valiente, detrás de una pantalla.','Con esa actitud... no conquistás ni un vaso de agua.'])};
  if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita|bb|bebé|bebe/.test(c))
-  return{mueca:'beso.jpg',frase:elegir(['Mmm, eso me gustó. Seguí así.','Gracias, amor. Vos sí sabés conquistar.','Un beso para vos, por lindo.'])};
+  return{mueca:'beso.jpg',frase:elegir(['Mmm... eso me gustó. Seguí así.','Gracias, amor. Vos sí sabés conquistar.','Un beso para vos... por lindo.'])};
  if(/precio|cuanto|cuánto|cuesta|limonada/.test(c))
-  return{mueca:'fria.jpg',frase:'La limonada es gratis si me conquistás. Si no, ni con plata.'};
+  return{mueca:'fria.jpg',frase:'La limonada es gratis... si me conquistás. Si no, ni con plata.'};
  if(/hola|buenas/.test(c))
-  return{mueca:'fondo.jpg',frase:elegir(['Hola. ¿Viniste a conquistarme o solo a mirar?','Hola, amor. Decime algo lindo.'])};
- return{mueca:'fria.jpg',frase:elegir(['Ajá... ¿y eso se supone que me conquista?','Mmm, intentá de nuevo, pero con más onda.','Interesante. Seguí, te estoy escuchando.'])};
+  return{mueca:'fondo.jpg',frase:elegir(['Hola... ¿viniste a conquistarme, o solo a mirar?','Hola, amor. Decime algo lindo.'])};
+ return{mueca:'fria.jpg',frase:elegir(['Ajá... ¿y eso se supone que me conquista?','Mmm... intentá de nuevo, pero con más onda.','Interesante. Seguí... te estoy escuchando.'])};
 }
 function hablar(){
  const c=input.value.trim();
