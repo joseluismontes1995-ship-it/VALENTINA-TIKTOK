@@ -7,42 +7,34 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#000;overflow:hidden}
-#valentina{width:100vw;height:100vh;object-fit:cover;display:block;animation:respira 4s ease-in-out infinite}
+#valentina{width:100vw;height:100vh;object-fit:cover;display:block;animation:respira 4s ease-in-out infinite;pointer-events:none}
 @keyframes respira{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
-#barra{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:2}
+#barra{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:10}
 #comentario{flex:1;padding:14px;border:none;border-radius:25px;font-size:16px;outline:none}
 #enviar{padding:14px 20px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:16px;font-weight:bold}
-#texto{position:fixed;top:70px;left:15px;right:15px;background:rgba(0,0,0,.65);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none;z-index:2}
-#voz{position:fixed;top:15px;right:15px;padding:12px 16px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:15px;font-weight:bold;z-index:3}
+#texto{position:fixed;top:70px;left:15px;right:15px;background:rgba(0,0,0,.65);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none;z-index:10}
+#voz{position:fixed;top:15px;right:15px;padding:12px 16px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:15px;font-weight:bold;z-index:20}
 </style>
 </head>
 <body>
 <img id="valentina" src="fondo.jpg">
-<button id="voz">🔊 Activar voz</button>
+<button id="voz" type="button">🔊 Voz activada</button>
 <div id="texto"></div>
 <div id="barra">
 <input id="comentario" placeholder="Escribí un comentario...">
-<button id="enviar">Enviar</button>
+<button id="enviar" type="button">Enviar</button>
 </div>
 <script>
 const img=document.getElementById('valentina');
 const texto=document.getElementById('texto');
 const input=document.getElementById('comentario');
+const btnVoz=document.getElementById('voz');
 ['fondo.jpg','hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(s=>{new Image().src=s});
-let hablando=false,vozEspanol=null;
-function cargarVoz(){
- const voces=speechSynthesis.getVoices();
- vozEspanol=voces.find(v=>v.lang.startsWith('es')&&/female|mujer|paulina|lucia|lucía|elena|monica|mónica/i.test(v.name))
- ||voces.find(v=>v.lang.startsWith('es'))||null;
-}
-cargarVoz();
-speechSynthesis.onvoiceschanged=cargarVoz;
+let hablando=false;
+let vozActivada=true;
+const hayVoz=('speechSynthesis' in window);
 function elegir(a){return a[Math.floor(Math.random()*a.length)]}
 function decir(frase,moverBoca,alTerminar){
- speechSynthesis.resume();
- const u=new SpeechSynthesisUtterance(frase);
- u.lang='es-ES';u.rate=1;u.pitch=1.2;u.volume=1;
- if(vozEspanol)u.voice=vozEspanol;
  let boca=false,termino=false,intervalo=null;
  if(moverBoca)intervalo=setInterval(()=>{boca=!boca;img.src=boca?'hablando.jpg':'fondo.jpg'},180);
  function fin(){
@@ -50,22 +42,39 @@ function decir(frase,moverBoca,alTerminar){
   if(intervalo)clearInterval(intervalo);
   if(alTerminar)alTerminar();
  }
- u.onend=fin;u.onerror=fin;
- setTimeout(fin,frase.length*120+2500);
- speechSynthesis.speak(u);
+ if(!vozActivada||!hayVoz){
+  setTimeout(fin,frase.length*90+800);
+  return;
+ }
+ try{
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(frase);
+  u.lang='es-ES';u.rate=1;u.pitch=1.2;u.volume=1;
+  const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith('es'));
+  if(v)u.voice=v;
+  u.onend=fin;u.onerror=fin;
+  setTimeout(fin,frase.length*120+2500);
+  speechSynthesis.speak(u);
+ }catch(e){
+  setTimeout(fin,frase.length*90+800);
+ }
 }
-document.getElementById('voz').onclick=function(){
- cargarVoz();
- decir('Hola, soy Valentina. Ya podés escribirme.',true,()=>{
+btnVoz.addEventListener('click',()=>{
+ vozActivada=!vozActivada;
+ btnVoz.textContent=vozActivada?'🔊 Voz activada':'🔇 Voz desactivada';
+ btnVoz.style.background=vozActivada?'#fe2c55':'#555';
+ if(vozActivada){
+  decir('Hola, soy Valentina. Ya podés escribirme.',true,()=>{img.src='fondo.jpg'});
+ }else if(hayVoz){
+  speechSynthesis.cancel();
   img.src='fondo.jpg';
-  this.style.display='none';
- });
-};
+ }
+});
 function responder(c){
  c=c.toLowerCase();
  if(/fea|tonta|idiota|callate|cállate|asco|odio/.test(c))
   return{mueca:'enojada.jpg',frase:elegir(['¿Perdón? A mí no me hablás así.','Uy, qué valiente detrás de una pantalla.','Con esa actitud no conquistás ni un vaso de agua.'])};
- if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita/.test(c))
+ if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita|bb|bebé|bebe/.test(c))
   return{mueca:'beso.jpg',frase:elegir(['Mmm, eso me gustó. Seguí así.','Gracias, amor. Vos sí sabés conquistar.','Un beso para vos, por lindo.'])};
  if(/precio|cuanto|cuánto|cuesta|limonada/.test(c))
   return{mueca:'fria.jpg',frase:'La limonada es gratis si me conquistás. Si no, ni con plata.'};
@@ -97,7 +106,7 @@ function hablar(){
   },800);
  });
 }
-document.getElementById('enviar').onclick=hablar;
+document.getElementById('enviar').addEventListener('click',hablar);
 input.addEventListener('keydown',e=>{if(e.key==='Enter')hablar()});
 </script>
 </body>
