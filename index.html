@@ -13,12 +13,12 @@ body{background:#000;overflow:hidden}
 #comentario{flex:1;padding:14px;border:none;border-radius:25px;font-size:16px;outline:none}
 #enviar{padding:14px 20px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:16px;font-weight:bold}
 #texto{position:fixed;top:70px;left:15px;right:15px;background:rgba(0,0,0,.65);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none;z-index:10}
-#voz{position:fixed;top:15px;right:15px;padding:12px 16px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:15px;font-weight:bold;z-index:20}
+#voz{position:fixed;top:15px;right:15px;padding:12px 16px;border:none;border-radius:25px;background:#555;color:#fff;font-size:15px;font-weight:bold;z-index:20}
 </style>
 </head>
 <body>
 <img id="valentina" src="fondo.jpg">
-<button id="voz" type="button">🔊 Voz activada</button>
+<button id="voz" type="button">🔇 Activar voz</button>
 <div id="texto"></div>
 <div id="barra">
 <input id="comentario" placeholder="Escribí un comentario...">
@@ -31,9 +31,18 @@ const input=document.getElementById('comentario');
 const btnVoz=document.getElementById('voz');
 ['fondo.jpg','hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(s=>{new Image().src=s});
 let hablando=false;
-let vozActivada=true;
-let audioActual=null;
+let vozActivada=false;
 function elegir(a){return a[Math.floor(Math.random()*a.length)]}
+function vozFemenina(){
+ const voces=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('es'));
+ const nombres=['paulina','lucia','lucía','elena','sabina','monica','mónica','laura','google español','female','mujer'];
+ for(const n of nombres){
+  const v=voces.find(v=>v.name.toLowerCase().includes(n));
+  if(v)return v;
+ }
+ return voces[0];
+}
+speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 function decir(frase,moverBoca,alTerminar){
  let boca=false,termino=false,intervalo=null;
  if(moverBoca)intervalo=setInterval(()=>{boca=!boca;img.src=boca?'hablando.jpg':'fondo.jpg'},180);
@@ -42,29 +51,24 @@ function decir(frase,moverBoca,alTerminar){
   if(intervalo)clearInterval(intervalo);
   if(alTerminar)alTerminar();
  }
- if(!vozActivada){
-  setTimeout(fin,frase.length*90+800);
-  return;
- }
- const url='https://translate.google.com/translate_tts?ie=UTF-8&tl=es&client=tw-ob&q='+encodeURIComponent(frase);
- audioActual=new Audio(url);
- audioActual.onended=fin;
- audioActual.onerror=function(){
-  setTimeout(fin,frase.length*90+800);
- };
- audioActual.play().catch(function(){
-  setTimeout(fin,frase.length*90+800);
- });
+ if(!vozActivada){setTimeout(fin,frase.length*90+800);return;}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(frase);
+ u.lang='es-ES';u.rate=0.95;u.pitch=1.6;
+ const v=vozFemenina();
+ if(v)u.voice=v;
+ u.onend=fin;u.onerror=fin;
+ speechSynthesis.speak(u);
  setTimeout(fin,frase.length*160+4000);
 }
 btnVoz.addEventListener('click',()=>{
  vozActivada=!vozActivada;
- btnVoz.textContent=vozActivada?'🔊 Voz activada':'🔇 Voz desactivada';
+ btnVoz.textContent=vozActivada?'🔊 Voz activada':'🔇 Activar voz';
  btnVoz.style.background=vozActivada?'#fe2c55':'#555';
  if(vozActivada){
   decir('Hola, soy Valentina. Ya podés escribirme.',true,()=>{img.src='fondo.jpg'});
  }else{
-  if(audioActual)audioActual.pause();
+  speechSynthesis.cancel();
   img.src='fondo.jpg';
  }
 });
@@ -83,8 +87,7 @@ function responder(c){
 function hablar(){
  const c=input.value.trim();
  if(!c||hablando)return;
- input.value='';
- hablando=true;
+ input.value='';hablando=true;
  const r=responder(c);
  texto.textContent='💬 '+c;
  texto.style.display='block';
@@ -95,11 +98,7 @@ function hablar(){
   setTimeout(()=>{
    decir(r.frase,true,()=>{
     img.src=r.mueca;
-    setTimeout(()=>{
-     img.src='fondo.jpg';
-     texto.style.display='none';
-     hablando=false;
-    },2000);
+    setTimeout(()=>{img.src='fondo.jpg';texto.style.display='none';hablando=false;},2000);
    });
   },800);
  });
