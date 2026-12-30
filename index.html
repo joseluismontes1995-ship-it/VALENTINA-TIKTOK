@@ -7,137 +7,167 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#000;overflow:hidden}
-#valentina{width:100vw;height:100vh;object-fit:cover;display:block;animation:respira 4s ease-in-out infinite;pointer-events:none}
+#valentina{width:100vw;height:100vh;object-fit:cover;display:block;animation:respira 4s ease-in-out infinite}
 @keyframes respira{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
-#barra{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:10}
-#comentario{flex:1;padding:14px;border:none;border-radius:25px;font-size:16px;outline:none}
-#enviar{padding:14px 20px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:16px;font-weight:bold}
-#texto{position:fixed;top:120px;left:15px;right:15px;background:rgba(0,0,0,.65);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none;z-index:10}
-#voz,#live{position:fixed;top:15px;padding:12px 16px;border:none;border-radius:25px;background:#555;color:#fff;font-size:15px;font-weight:bold;z-index:20}
-#voz{right:15px}
-#live{left:15px}
-#estado{position:fixed;top:65px;left:15px;background:rgba(0,0,0,.65);color:#fff;padding:8px 12px;border-radius:15px;font-size:14px;z-index:20}
+#barra{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;z-index:10}
+#comentario{flex:1;padding:14px;border:none;border-radius:25px;font-size:16px}
+#enviar{padding:14px 20px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-weight:bold}
+#texto{position:fixed;top:120px;left:15px;right:15px;background:rgba(0,0,0,.7);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none;z-index:10}
+#voz,#live{position:fixed;top:15px;padding:12px 16px;border:none;border-radius:25px;background:#555;color:#fff;font-weight:bold;z-index:20}
+#voz{right:15px}#live{left:15px}
+#estado{position:fixed;top:65px;left:15px;background:rgba(0,0,0,.7);color:#fff;padding:8px 12px;border-radius:15px;font-size:14px;z-index:20}
 </style>
 </head>
 <body>
 <img id="valentina" src="fondo.jpg">
-<button id="live" type="button">🔴 Conectar LIVE</button>
-<button id="voz" type="button">🔇 Activar voz</button>
-<div id="estado">LIVE desconectado</div>
+<button id="live">🔴 Conectar LIVE</button>
+<button id="voz">🔇 Activar voz</button>
+<div id="estado">Tocá Activar voz</div>
 <div id="texto"></div>
 <div id="barra">
 <input id="comentario" placeholder="Escribí un comentario...">
-<button id="enviar" type="button">Enviar</button>
+<button id="enviar">Enviar</button>
 </div>
 <script>
-const USUARIO_TIKTOK='joseluis_trader';
-const img=document.getElementById('valentina');
-const texto=document.getElementById('texto');
-const input=document.getElementById('comentario');
-const btnVoz=document.getElementById('voz');
-const btnLive=document.getElementById('live');
-const estado=document.getElementById('estado');
-['fondo.jpg','hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(s=>{new Image().src=s});
-let vozActivada=false,ocupada=false,ws=null,ultimaFrase='';
-const colaRegalos=[],colaComentarios=[],conteo={};
-function elegir(a){
- let f;
- do{f=a[Math.floor(Math.random()*a.length)]}while(a.length>1&&f===ultimaFrase);
- ultimaFrase=f;return f;
-}
-function nombreCorto(n){
- n=(n||'amor').replace(/[^a-záéíóúñ ]/gi,' ').trim().split(/\s+/)[0];
- return n?n.charAt(0).toUpperCase()+n.slice(1):'Amor';
-}
-function vozFemenina(){
- const voces=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('es'));
- const nombres=['paulina','lucia','lucía','elena','sabina','monica','mónica','laura','google español','female','mujer'];
- for(const n of nombres){const v=voces.find(v=>v.name.toLowerCase().includes(n));if(v)return v;}
- return voces[0];
-}
-speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
-function decir(frase,moverBoca,alTerminar){
- let boca=false,termino=false,intervalo=null;
- if(moverBoca)intervalo=setInterval(()=>{boca=!boca;img.src=boca?'hablando.jpg':'fondo.jpg'},180);
- function fin(){if(termino)return;termino=true;if(intervalo)clearInterval(intervalo);if(alTerminar)alTerminar();}
- if(!vozActivada){setTimeout(fin,frase.length*90+800);return;}
+window.onerror=function(m){document.getElementById('estado').textContent='Error: '+m;};
+var USUARIO='joseluis_trader';
+var img=document.getElementById('valentina');
+var texto=document.getElementById('texto');
+var input=document.getElementById('comentario');
+var estado=document.getElementById('estado');
+var vozOn=false,ocupada=false,ws=null,ultima='';
+var colaG=[],colaC=[],conteo={};
+['hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(function(s){new Image().src=s;});
+function elegir(a){var f;do{f=a[Math.floor(Math.random()*a.length)];}while(a.length>1&&f===ultima);ultima=f;return f;}
+function corto(n){n=(n||'amor').replace(/[^a-záéíóúñ ]/gi,' ').trim().split(/\s+/)[0];return n?n.charAt(0).toUpperCase()+n.slice(1):'Amor';}
+function decir(frase,fin){
+ var boca=false,hecho=false;
+ var iv=setInterval(function(){boca=!boca;img.src=boca?'hablando.jpg':'fondo.jpg';},180);
+ function terminar(){if(hecho)return;hecho=true;clearInterval(iv);if(fin)fin();}
+ if(!vozOn||!window.speechSynthesis){setTimeout(terminar,frase.length*90+800);return;}
  speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(frase);
+ var u=new SpeechSynthesisUtterance(frase);
  u.lang='es-ES';u.rate=0.92;u.pitch=1.15;
- const v=vozFemenina();if(v)u.voice=v;
- u.onend=fin;u.onerror=fin;
+ var voces=speechSynthesis.getVoices().filter(function(v){return v.lang.indexOf('es')===0;});
+ if(voces.length)u.voice=voces[0];
+ u.onend=terminar;u.onerror=terminar;
  speechSynthesis.speak(u);
- setTimeout(fin,frase.length*160+4000);
+ setTimeout(terminar,frase.length*160+4000);
 }
-btnVoz.addEventListener('click',()=>{
- vozActivada=!vozActivada;
- btnVoz.textContent=vozActivada?'🔊 Voz activada':'🔇 Activar voz';
- btnVoz.style.background=vozActivada?'#fe2c55':'#555';
- if(vozActivada)decir('Hola... soy Valentina. Ya podés, escribirme.',true,()=>{img.src='fondo.jpg'});
- else{speechSynthesis.cancel();img.src='fondo.jpg';}
-});
+document.getElementById('voz').onclick=function(){
+ vozOn=!vozOn;
+ this.textContent=vozOn?'🔊 Voz activada':'🔇 Activar voz';
+ this.style.background=vozOn?'#fe2c55':'#555';
+ if(vozOn)decir('Hola... soy Valentina. Ya podés escribirme.',function(){img.src='fondo.jpg';});
+ else if(window.speechSynthesis)speechSynthesis.cancel();
+};
 function responder(c,nombre){
- const t=c.toLowerCase(),n=nombreCorto(nombre);
+ var t=c.toLowerCase(),n=corto(nombre);
  conteo[n]=(conteo[n]||0)+1;
- if(/fea|tonta|idiota|callate|cállate|asco|odio|gorda|vieja|puta|perra|zorra|maldita|estupida|estúpida/.test(t))
-  return{mueca:'enojada.jpg',frase:elegir([
-   `¿Perdón, ${n}?... A mí, no me hablás así.`,
-   `Uy, ${n}... qué valiente, detrás de una pantalla.`,
-   `${n}, con esa boca, ni la limonada te vendo.`,
-   `Mmm, ${n}... ¿tu mamá sabe que hablás así?`,
-   `Qué feo, ${n}. Y yo que te iba a dar un beso.`,
-   `Ay, ${n}... respira, amor. Estás muy alterado para mi gusto.`,
-   `${n}, insultar no te hace hombre. Te hace ver mal.`,
-   `Mmm, ${n}... siguiente. Con vos ya terminé.`])};
- if(/numero|número|whatsapp|wasap|instagram|foto|fotos|privado|mensajeame|escribeme|escribime/.test(t))
-  return{mueca:'fria.jpg',frase:elegir([
-   `Mmm, no, ${n}. Eso se gana, no se pide.`,
-   `Mi número no, ${n}, gracias. Seguí intentando con piropos.`,
-   `¿Foto, ${n}? Ya me estás viendo, no seas goloso.`,
-   `No, no y no, ${n}. ¿Quedó claro, o te lo dibujo?`,
-   `Ay, ${n}... tan rápido querés todo. Así no funciona conmigo.`,
-   `${n}, primero conquistame acá. Después vemos.`])};
- if(/dame un beso|besame|bésame|quiero un beso|beso porfa|beso por favor/.test(t))
-  return{mueca:'fria.jpg',frase:elegir([
-   `Un beso no se mendiga, ${n}. Se conquista.`,
-   `Mmm, ${n}... ¿así nomás? Te falta mucho todavía.`,
-   `No, ${n}. Los besos míos son para los que se portan bien.`,
-   `Qué tierno que lo pidas, ${n}. Pero no.`,
-   `${n}, primero un piropo de verdad. Después hablamos del beso.`])};
- if(/porfa|por favor|dale|anda|ánda|si si|sí sí|quiero quiero/.test(t)&&conteo[n]>=3)
-  return{mueca:'enojada.jpg',frase:elegir([
-   `Ya te escuché la primera vez, ${n}. La segunda ya aburre.`,
-   `¿Otra vez vos con lo mismo, ${n}? Cambiá el disco.`,
-   `Insistir no te hace lindo, ${n}. Te hace pesado.`,
-   `Ay, ${n}... respirá. No todo es como vos querés.`,
-   `${n}, si te digo que no, es no. Aprendé eso y te va mejor.`])};
- if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita|bb|bebé|bebe|reina|diosa|perfecta/.test(t))
-  return{mueca:'beso.jpg',frase:elegir([
-   `Mmm, ${n}... eso me gustó. Seguí así, guapo.`,
-   `Gracias, ${n}. Vos sí sabés conquistar.`,
-   `Un beso para vos, ${n}... por lindo.`,
-   `Ay, ${n}, me hacés sonrojar... y eso no es fácil.`,
-   `${n}, con esas palabras, la limonada va por mi cuenta.`,
-   `¿Siempre sos así de dulce, ${n}, o solo conmigo?`,
-   `Mmm, ${n}... cuidado, que me enamoro.`,
-   `Eso, ${n}, así se le habla a una dama.`])};
- if(/edad|cuantos años|cuántos años|años tienes|años tenés/.test(t))
-  return{mueca:'fria.jpg',frase:elegir([
-   `Ay, ${n}... a una dama no se le pregunta la edad.`,
-   `Tengo los suficientes, ${n}, para saber que sos un atrevido.`,
-   `Mmm, ${n}... adiviná, y si acertás te doy un beso.`,
-   `Veintitantos, ${n}. Y vos, ¿cuántos tenés?`])};
- if(/de donde|de dónde|donde vives|dónde vives|pais|país|ciudad/.test(t))
-  return{mueca:'fondo.jpg',frase:elegir([
-   `Soy de Santa Cruz, ${n}. ¿Y vos, de dónde sos?`,
-   `De Bolivia, ${n}, con orgullo. ¿Vos de dónde me mirás?`,
-   `Estoy cerquita, ${n}... en tu pantalla. ¿Y vos dónde estás?`])};
- if(/novio|soltera|casada|esposo|pareja/.test(t))
-  return{mueca:'beso.jpg',frase:elegir([
-   `Soltera, ${n}... pero no desesperada. Conquistame bien.`,
-   `Mmm, ${n}, ¿por qué preguntás? ¿Te interesa el puesto?`,
-   `No tengo novio, ${n}. Todavía nadie me convence... ¿vos sí?`,
-   `Estoy soltera, ${n}, pero exigente. Empezá con un piropo.`,
-   `Mmm... no sos mi tipo todavía, ${n}. Pero gracias por participar.`])};
+ if(/fea|tonta|idiota|callate|cállate|asco|odio|gorda|vieja|puta|perra|zorra|estupida|estúpida/.test(t))
+  return['enojada.jpg',elegir(['¿Perdón, '+n+'? A mí no me hablás así.','Uy, '+n+'... qué valiente, detrás de una pantalla.',n+', con esa boca ni la limonada te vendo.','¿Tu mamá sabe que hablás así, '+n+'?','Ay, '+n+'... respira. Estás muy alterado para mi gusto.',n+', insultar no te hace hombre. Te hace ver mal.'])];
+ if(/numero|número|whatsapp|wasap|instagram|foto|privado|escribeme|escribime/.test(t))
+  return['fria.jpg',elegir(['Mmm, no, '+n+'. Eso se gana, no se pide.','Mi número no, '+n+', gracias. Seguí con piropos.','¿Foto, '+n+'? Ya me estás viendo, no seas goloso.','No, no y no, '+n+'. ¿Quedó claro o te lo dibujo?','Ay, '+n+'... tan rápido querés todo. Así no funciona conmigo.'])];
+ if(/dame un beso|besame|bésame|quiero un beso/.test(t))
+  return['fria.jpg',elegir(['Un beso no se mendiga, '+n+'. Se conquista.','Mmm, '+n+'... ¿así nomás? Te falta mucho todavía.','No, '+n+'. Mis besos son para los que se portan bien.','Qué tierno que lo pidas, '+n+'. Pero no.'])];
+ if(/porfa|por favor|dale/.test(t)&&conteo[n]>=3)
+  return['enojada.jpg',elegir(['Ya te escuché la primera vez, '+n+'. La segunda ya aburre.','¿Otra vez con lo mismo, '+n+'? Cambiá el disco.','Insistir no te hace lindo, '+n+'. Te hace pesado.','Si te digo que no, es no, '+n+'. Aprendé eso.'])];
+ if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita|bb|bebé|bebe|reina|diosa/.test(t))
+  return['beso.jpg',elegir(['Mmm, '+n+'... eso me gustó. Seguí así, guapo.','Gracias, '+n+'. Vos sí sabés conquistar.','Un beso para vos, '+n+'... por lindo.','Ay, '+n+', me hacés sonrojar... y eso no es fácil.','¿Siempre sos así de dulce, '+n+', o solo conmigo?','Mmm, '+n+'... cuidado, que me enamoro.'])];
+ if(/edad|cuantos años|cuántos años/.test(t))
+  return['fria.jpg',elegir(['Ay, '+n+'... a una dama no se le pregunta la edad.','Veintitantos, '+n+'. ¿Y vos cuántos tenés?','Adiviná, '+n+', y si acertás te doy un beso.'])];
+ if(/de donde|de dónde|donde vives|dónde vives/.test(t))
+  return['fondo.jpg',elegir(['Soy de Santa Cruz, '+n+'. ¿Y vos de dónde sos?','De Bolivia, '+n+', con orgullo. ¿Vos de dónde me mirás?'])];
+ if(/novio|soltera|casada|pareja/.test(t))
+  return['beso.jpg',elegir(['Soltera, '+n+'... pero no desesperada. Conquistame bien.','Mmm, '+n+', ¿te interesa el puesto?','No tengo novio, '+n+'. Todavía nadie me convence... ¿vos sí?','Mmm... no sos mi tipo todavía, '+n+'. Pero gracias por participar.'])];
  if(/nombre|como te llamas|cómo te llamas|quien eres|quién eres/.test(t))
-  return{mueca:'fondo.jpg',frase:elegir
+  return['fondo.jpg',elegir(['Valentina, '+n+'. Grabátelo, que lo vas a soñar.','Soy Valentina, '+n+'. ¿Y vos cómo te llamás, guapo?'])];
+ if(/precio|cuanto|cuánto|cuesta|limonada/.test(t))
+  return['fria.jpg',elegir(['La limonada es gratis, '+n+'... si me conquistás. Si no, ni con plata.','Mi limonada no se paga con plata, '+n+', se paga con piropos.','Depende, '+n+'. ¿La querés dulce, o como yo?'])];
+ if(/regalo|rosa|corazon|corazón/.test(t))
+  return['beso.jpg',elegir(['Ay, '+n+'... ¿me vas a mandar algo? Me encantan las sorpresas.','Mmm, '+n+', una rosita y ya me tenés sonriendo.'])];
+ if(/aburrido|que haces|qué haces/.test(t))
+  return['fria.jpg',elegir(['¿Aburrido, '+n+'? Entonces entreteneme vos a mí.','Acá, '+n+', vendiendo limonada y rompiendo corazones.'])];
+ if(/jaja|jeje/.test(t))
+  return['fondo.jpg',elegir(['¿De qué te reís, '+n+'? Contame el chiste.','Esa risa, '+n+'... me gusta.'])];
+ if(/adios|adiós|chao|me voy/.test(t))
+  return['beso.jpg',elegir(['¿Ya te vas, '+n+'? Bueno... pero volvé, ¿eh?','Chao, '+n+'. Te voy a extrañar... un poquito.'])];
+ if(/hola|buenas|saludos/.test(t))
+  return['fondo.jpg',elegir(['Hola, '+n+'... ¿viniste a conquistarme o solo a mirar?','Hola, '+n+'. Decime algo lindo.','Buenas, '+n+'. Llegaste justo, te estaba esperando.','Hola, '+n+'. ¿Limonada o un beso primero?'])];
+ if(t.indexOf('?')>=0)
+  return['fria.jpg',elegir(['Mmm, '+n+', buena pregunta... ¿y vos qué pensás?','Depende, '+n+'. ¿Por qué querés saber?','Te respondo si me decís algo lindo primero, '+n+'.'])];
+ return['fria.jpg',elegir(['Ajá, '+n+'... ¿y eso se supone que me conquista?','Mmm, '+n+'... intentá de nuevo, con más onda.','Interesante, '+n+'. Seguí, te estoy escuchando.','¿Eso es todo, '+n+'? Yo esperaba más de vos.','Contame más, '+n+'. Soy toda oídos.','Te falta mucho para conquistarme, '+n+'. Mucho.'])];
+}
+function procesar(){
+ if(ocupada)return;
+ var item=null;
+ if(colaG.length){colaG.sort(function(a,b){return b.valor-a.valor;});item=colaG.shift();}
+ else if(colaC.length)item=colaC.shift();
+ if(!item)return;
+ ocupada=true;
+ estado.textContent='En cola: '+colaG.length+' regalos, '+colaC.length+' comentarios';
+ if(item.tipo==='regalo'){
+  var n=corto(item.nombre);
+  var frase=item.valor>=100?'¡Ay, '+n+'! ¡Qué regalo tan grande! Sos mi favorito. Un beso enorme para vos.':
+   elegir(['¡Gracias, '+n+'! Me encantó tu '+item.regalo+'.','Mmm, '+n+'... así sí me conquistás. Gracias por tu '+item.regalo+'.','Ay, '+n+', me consentís mucho. Un beso para vos.']);
+  texto.textContent='🎁 '+item.nombre+': '+item.regalo;texto.style.display='block';
+  decir(frase,function(){img.src='beso.jpg';texto.textContent=frase;
+   setTimeout(function(){img.src='fondo.jpg';texto.style.display='none';ocupada=false;procesar();},2000);});
+ }else{
+  var r=responder(item.comentario,item.nombre);
+  texto.textContent='💬 '+item.nombre+': '+item.comentario;texto.style.display='block';
+  decir('Comentario de '+corto(item.nombre)+'. '+item.comentario,function(){
+   img.src=r[0];texto.textContent=r[1];
+   setTimeout(function(){decir(r[1],function(){img.src=r[0];
+    setTimeout(function(){img.src='fondo.jpg';texto.style.display='none';ocupada=false;procesar();},2000);});},600);
+  });
+ }
+}
+function encolarC(nombre,comentario){
+ if(!comentario)return;
+ if(colaC.length>=15)colaC.shift();
+ colaC.push({tipo:'comentario',nombre:nombre||'Alguien',comentario:comentario});
+ procesar();
+}
+function encolarG(nombre,regalo,valor){
+ colaG.push({tipo:'regalo',nombre:nombre||'Alguien',regalo:regalo||'regalo',valor:valor||1});
+ procesar();
+}
+document.getElementById('live').onclick=function(){
+ var btn=this;
+ if(ws){ws.close();ws=null;btn.textContent='🔴 Conectar LIVE';btn.style.background='#555';estado.textContent='LIVE desconectado';return;}
+ var clave=localStorage.getItem('eulerKey');
+ if(!clave){clave=prompt('Pegá tu clave de Euler Stream:');if(!clave)return;localStorage.setItem('eulerKey',clave.trim());}
+ estado.textContent='Conectando a @'+USUARIO+'...';
+ ws=new WebSocket('wss://ws.eulerstream.com?uniqueId='+USUARIO+'&apiKey='+encodeURIComponent(clave.trim()));
+ ws.onopen=function(){btn.textContent='🟢 LIVE conectado';btn.style.background='#0a0';estado.textContent='Esperando comentarios...';};
+ ws.onmessage=function(e){
+  try{
+   var data=JSON.parse(e.data);
+   var mensajes=data.messages||data.events||[data];
+   mensajes.forEach(function(m){
+    var tipo=(m.type||m.event||'').toLowerCase();
+    var d=m.data||m;
+    var u=d.user||d.author||{};
+    var nombre=u.nickname||u.nickName||d.nickname||u.uniqueId||d.uniqueId||'Alguien';
+    if(tipo.indexOf('chat')>=0||tipo==='comment')encolarC(nombre,d.comment||d.content||d.text);
+    if(tipo.indexOf('gift')>=0&&d.repeatEnd!==false){
+     var g=d.gift||d.giftDetails||{};
+     encolarG(nombre,g.name||d.giftName||'regalo',(g.diamondCount||d.diamondCount||1)*(d.repeatCount||1));
+    }
+   });
+  }catch(err){estado.textContent='Llegó un evento que no pude leer';}
+ };
+ ws.onerror=function(){estado.textContent='Error de conexión. ¿Estás en LIVE?';};
+ ws.onclose=function(){btn.textContent='🔴 Conectar LIVE';btn.style.background='#555';estado.textContent='LIVE desconectado';ws=null;};
+};
+function manual(){
+ var c=input.value.trim();if(!c)return;
+ input.value='';encolarC('Vos',c);
+}
+document.getElementById('enviar').onclick=manual;
+input.onkeydown=function(e){if(e.key==='Enter')manual();};
+estado.textContent='Listo. Tocá Activar voz';
+</script>
+</body>
+</html>
