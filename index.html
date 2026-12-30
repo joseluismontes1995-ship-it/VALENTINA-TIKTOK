@@ -12,51 +12,55 @@ body{background:#000;overflow:hidden}
 #barra{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:10}
 #comentario{flex:1;padding:14px;border:none;border-radius:25px;font-size:16px;outline:none}
 #enviar{padding:14px 20px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:16px;font-weight:bold}
-#texto{position:fixed;top:70px;left:15px;right:15px;background:rgba(0,0,0,.65);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none;z-index:10}
-#voz{position:fixed;top:15px;right:15px;padding:12px 16px;border:none;border-radius:25px;background:#555;color:#fff;font-size:15px;font-weight:bold;z-index:20}
+#texto{position:fixed;top:120px;left:15px;right:15px;background:rgba(0,0,0,.65);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none;z-index:10}
+#voz,#live{position:fixed;top:15px;padding:12px 16px;border:none;border-radius:25px;background:#555;color:#fff;font-size:15px;font-weight:bold;z-index:20}
+#voz{right:15px}
+#live{left:15px}
+#estado{position:fixed;top:65px;left:15px;background:rgba(0,0,0,.65);color:#fff;padding:8px 12px;border-radius:15px;font-size:14px;z-index:20}
 </style>
 </head>
 <body>
 <img id="valentina" src="fondo.jpg">
+<button id="live" type="button">🔴 Conectar LIVE</button>
 <button id="voz" type="button">🔇 Activar voz</button>
+<div id="estado">LIVE desconectado</div>
 <div id="texto"></div>
 <div id="barra">
 <input id="comentario" placeholder="Escribí un comentario...">
 <button id="enviar" type="button">Enviar</button>
 </div>
 <script>
+const USUARIO_TIKTOK='joseluis_trader';
 const img=document.getElementById('valentina');
 const texto=document.getElementById('texto');
 const input=document.getElementById('comentario');
 const btnVoz=document.getElementById('voz');
+const btnLive=document.getElementById('live');
+const estado=document.getElementById('estado');
 ['fondo.jpg','hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(s=>{new Image().src=s});
-let hablando=false;
-let vozActivada=false;
+let vozActivada=false,ocupada=false,ws=null;
+const colaRegalos=[],colaComentarios=[];
 function elegir(a){return a[Math.floor(Math.random()*a.length)]}
+function nombreCorto(n){
+ n=(n||'amor').replace(/[^a-záéíóúñ ]/gi,' ').trim().split(/\s+/)[0];
+ return n?n.charAt(0).toUpperCase()+n.slice(1):'Amor';
+}
 function vozFemenina(){
  const voces=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('es'));
  const nombres=['paulina','lucia','lucía','elena','sabina','monica','mónica','laura','google español','female','mujer'];
- for(const n of nombres){
-  const v=voces.find(v=>v.name.toLowerCase().includes(n));
-  if(v)return v;
- }
+ for(const n of nombres){const v=voces.find(v=>v.name.toLowerCase().includes(n));if(v)return v;}
  return voces[0];
 }
 speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 function decir(frase,moverBoca,alTerminar){
  let boca=false,termino=false,intervalo=null;
  if(moverBoca)intervalo=setInterval(()=>{boca=!boca;img.src=boca?'hablando.jpg':'fondo.jpg'},180);
- function fin(){
-  if(termino)return;termino=true;
-  if(intervalo)clearInterval(intervalo);
-  if(alTerminar)alTerminar();
- }
+ function fin(){if(termino)return;termino=true;if(intervalo)clearInterval(intervalo);if(alTerminar)alTerminar();}
  if(!vozActivada){setTimeout(fin,frase.length*90+800);return;}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(frase);
  u.lang='es-ES';u.rate=0.92;u.pitch=1.15;
- const v=vozFemenina();
- if(v)u.voice=v;
+ const v=vozFemenina();if(v)u.voice=v;
  u.onend=fin;u.onerror=fin;
  speechSynthesis.speak(u);
  setTimeout(fin,frase.length*160+4000);
@@ -65,46 +69,106 @@ btnVoz.addEventListener('click',()=>{
  vozActivada=!vozActivada;
  btnVoz.textContent=vozActivada?'🔊 Voz activada':'🔇 Activar voz';
  btnVoz.style.background=vozActivada?'#fe2c55':'#555';
- if(vozActivada){
-  decir('Hola... soy Valentina. Ya podés, escribirme.',true,()=>{img.src='fondo.jpg'});
- }else{
-  speechSynthesis.cancel();
-  img.src='fondo.jpg';
- }
+ if(vozActivada)decir('Hola... soy Valentina. Ya podés, escribirme.',true,()=>{img.src='fondo.jpg'});
+ else{speechSynthesis.cancel();img.src='fondo.jpg';}
 });
-function responder(c){
- c=c.toLowerCase();
- if(/fea|tonta|idiota|callate|cállate|asco|odio/.test(c))
-  return{mueca:'enojada.jpg',frase:elegir(['¿Perdón?... A mí, no me hablás así.','Uy... qué valiente, detrás de una pantalla.','Con esa actitud... no conquistás ni un vaso de agua.'])};
- if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita|bb|bebé|bebe/.test(c))
-  return{mueca:'beso.jpg',frase:elegir(['Mmm... eso me gustó. Seguí así.','Gracias, amor. Vos sí sabés conquistar.','Un beso para vos... por lindo.'])};
- if(/precio|cuanto|cuánto|cuesta|limonada/.test(c))
-  return{mueca:'fria.jpg',frase:'La limonada es gratis... si me conquistás. Si no, ni con plata.'};
- if(/hola|buenas/.test(c))
-  return{mueca:'fondo.jpg',frase:elegir(['Hola... ¿viniste a conquistarme, o solo a mirar?','Hola, amor. Decime algo lindo.'])};
- return{mueca:'fria.jpg',frase:elegir(['Ajá... ¿y eso se supone que me conquista?','Mmm... intentá de nuevo, pero con más onda.','Interesante. Seguí... te estoy escuchando.'])};
+function responder(c,nombre){
+ const t=c.toLowerCase(),n=nombreCorto(nombre);
+ if(/fea|tonta|idiota|callate|cállate|asco|odio/.test(t))
+  return{mueca:'enojada.jpg',frase:elegir([`¿Perdón, ${n}?... A mí, no me hablás así.`,`Uy, ${n}... qué valiente, detrás de una pantalla.`])};
+ if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita|bb|bebé|bebe/.test(t))
+  return{mueca:'beso.jpg',frase:elegir([`Mmm, ${n}... eso me gustó. Seguí así, guapo.`,`Gracias, ${n}. Vos sí sabés conquistar.`,`Un beso para vos, ${n}... por lindo.`])};
+ if(/precio|cuanto|cuánto|cuesta|limonada/.test(t))
+  return{mueca:'fria.jpg',frase:`La limonada es gratis, ${n}... si me conquistás. Si no, ni con plata.`};
+ if(/hola|buenas/.test(t))
+  return{mueca:'fondo.jpg',frase:elegir([`Hola, ${n}... ¿viniste a conquistarme, o solo a mirar?`,`Hola, ${n}. Decime algo lindo.`])};
+ return{mueca:'fria.jpg',frase:elegir([`Ajá, ${n}... ¿y eso se supone que me conquista?`,`Mmm, ${n}... intentá de nuevo, pero con más onda.`,`Interesante, ${n}. Seguí... te estoy escuchando.`])};
 }
-function hablar(){
- const c=input.value.trim();
- if(!c||hablando)return;
- input.value='';hablando=true;
- const r=responder(c);
- texto.textContent='💬 '+c;
- texto.style.display='block';
- img.src='fondo.jpg';
- decir('Comentario. '+c,true,()=>{
-  img.src=r.mueca;
-  texto.textContent=r.frase;
-  setTimeout(()=>{
-   decir(r.frase,true,()=>{
+function procesar(){
+ if(ocupada)return;
+ let item=null;
+ if(colaRegalos.length){colaRegalos.sort((a,b)=>b.valor-a.valor);item=colaRegalos.shift();}
+ else if(colaComentarios.length)item=colaComentarios.shift();
+ if(!item)return;
+ ocupada=true;
+ estado.textContent='En cola: '+colaRegalos.length+' regalos, '+colaComentarios.length+' comentarios';
+ if(item.tipo==='regalo'){
+  const n=nombreCorto(item.nombre);
+  const frase=item.valor>=100
+   ?`¡Ay, ${n}!... ¡Qué regalo tan grande! Sos mi favorito, de verdad. Un beso enorme para vos.`
+   :elegir([`¡Gracias, ${n}! Sos un amor, me encantó tu ${item.regalo}.`,`Mmm, ${n}... así sí me conquistás. Gracias por tu ${item.regalo}.`,`${n}, qué lindo sos. Gracias por el regalo.`]);
+  texto.textContent='🎁 '+item.nombre+': '+item.regalo;
+  texto.style.display='block';
+  decir(frase,true,()=>{img.src='beso.jpg';texto.textContent=frase;
+   setTimeout(()=>{img.src='fondo.jpg';texto.style.display='none';ocupada=false;procesar();},2000);});
+ }else{
+  const r=responder(item.comentario,item.nombre);
+  texto.textContent='💬 '+item.nombre+': '+item.comentario;
+  texto.style.display='block';
+  decir('Comentario de '+nombreCorto(item.nombre)+'. '+item.comentario,true,()=>{
+   img.src=r.mueca;texto.textContent=r.frase;
+   setTimeout(()=>decir(r.frase,true,()=>{
     img.src=r.mueca;
-    setTimeout(()=>{img.src='fondo.jpg';texto.style.display='none';hablando=false;},2000);
-   });
-  },800);
- });
+    setTimeout(()=>{img.src='fondo.jpg';texto.style.display='none';ocupada=false;procesar();},2000);
+   }),600);
+  });
+ }
 }
-document.getElementById('enviar').addEventListener('click',hablar);
-input.addEventListener('keydown',e=>{if(e.key==='Enter')hablar()});
+function encolarComentario(nombre,comentario){
+ if(!comentario)return;
+ if(colaComentarios.length>=15)colaComentarios.shift();
+ colaComentarios.push({tipo:'comentario',nombre:nombre||'Alguien',comentario:comentario});
+ procesar();
+}
+function encolarRegalo(nombre,regalo,valor){
+ colaRegalos.push({tipo:'regalo',nombre:nombre||'Alguien',regalo:regalo||'regalo',valor:valor||1});
+ procesar();
+}
+function datosUsuario(d){
+ const u=d.user||d.author||{};
+ return u.nickname||u.nickName||d.nickname||u.uniqueId||d.uniqueId||'Alguien';
+}
+function manejarEvento(tipo,d){
+ if(!d)return;
+ tipo=(tipo||'').toLowerCase();
+ if(tipo.includes('chat')||tipo==='comment'){
+  encolarComentario(datosUsuario(d),d.comment||d.content||d.text);
+ }
+ if(tipo.includes('gift')){
+  if(d.repeatEnd===false)return;
+  const g=d.gift||d.giftDetails||{};
+  const nombreRegalo=g.name||d.giftName||'regalo';
+  const diamantes=(g.diamondCount||d.diamondCount||1)*(d.repeatCount||1);
+  encolarRegalo(datosUsuario(d),nombreRegalo,diamantes);
+ }
+}
+btnLive.addEventListener('click',()=>{
+ if(ws){ws.close();ws=null;btnLive.textContent='🔴 Conectar LIVE';btnLive.style.background='#555';estado.textContent='LIVE desconectado';return;}
+ let clave=localStorage.getItem('eulerKey');
+ if(!clave){
+  clave=prompt('Pegá tu clave de Euler Stream:');
+  if(!clave)return;
+  localStorage.setItem('eulerKey',clave.trim());
+ }
+ estado.textContent='Conectando a @'+USUARIO_TIKTOK+'...';
+ ws=new WebSocket('wss://ws.eulerstream.com?uniqueId='+USUARIO_TIKTOK+'&apiKey='+encodeURIComponent(clave.trim()));
+ ws.onopen=()=>{btnLive.textContent='🟢 LIVE conectado';btnLive.style.background='#0a0';estado.textContent='Esperando comentarios...';};
+ ws.onmessage=e=>{
+  try{
+   const data=JSON.parse(e.data);
+   const mensajes=data.messages||data.events||[data];
+   mensajes.forEach(m=>manejarEvento(m.type||m.event,m.data||m));
+  }catch(err){estado.textContent='Llegó un evento que no pude leer';}
+ };
+ ws.onerror=()=>{estado.textContent='Error de conexión. ¿Estás en LIVE?';};
+ ws.onclose=()=>{btnLive.textContent='🔴 Conectar LIVE';btnLive.style.background='#555';estado.textContent='LIVE desconectado';ws=null;};
+});
+function hablarManual(){
+ const c=input.value.trim();if(!c)return;
+ input.value='';encolarComentario('Vos',c);
+}
+document.getElementById('enviar').addEventListener('click',hablarManual);
+input.addEventListener('keydown',e=>{if(e.key==='Enter')hablarManual()});
 </script>
 </body>
 </html>
