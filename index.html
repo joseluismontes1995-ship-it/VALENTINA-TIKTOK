@@ -32,7 +32,7 @@ const btnVoz=document.getElementById('voz');
 ['fondo.jpg','hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(s=>{new Image().src=s});
 let hablando=false;
 let vozActivada=true;
-const hayVoz=('speechSynthesis' in window);
+let audioActual=null;
 function elegir(a){return a[Math.floor(Math.random()*a.length)]}
 function decir(frase,moverBoca,alTerminar){
  let boca=false,termino=false,intervalo=null;
@@ -42,22 +42,20 @@ function decir(frase,moverBoca,alTerminar){
   if(intervalo)clearInterval(intervalo);
   if(alTerminar)alTerminar();
  }
- if(!vozActivada||!hayVoz){
+ if(!vozActivada){
   setTimeout(fin,frase.length*90+800);
   return;
  }
- try{
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(frase);
-  u.lang='es-ES';u.rate=1;u.pitch=1.2;u.volume=1;
-  const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith('es'));
-  if(v)u.voice=v;
-  u.onend=fin;u.onerror=fin;
-  setTimeout(fin,frase.length*120+2500);
-  speechSynthesis.speak(u);
- }catch(e){
+ const url='https://translate.google.com/translate_tts?ie=UTF-8&tl=es&client=tw-ob&q='+encodeURIComponent(frase);
+ audioActual=new Audio(url);
+ audioActual.onended=fin;
+ audioActual.onerror=function(){
   setTimeout(fin,frase.length*90+800);
- }
+ };
+ audioActual.play().catch(function(){
+  setTimeout(fin,frase.length*90+800);
+ });
+ setTimeout(fin,frase.length*160+4000);
 }
 btnVoz.addEventListener('click',()=>{
  vozActivada=!vozActivada;
@@ -65,8 +63,8 @@ btnVoz.addEventListener('click',()=>{
  btnVoz.style.background=vozActivada?'#fe2c55':'#555';
  if(vozActivada){
   decir('Hola, soy Valentina. Ya podés escribirme.',true,()=>{img.src='fondo.jpg'});
- }else if(hayVoz){
-  speechSynthesis.cancel();
+ }else{
+  if(audioActual)audioActual.pause();
   img.src='fondo.jpg';
  }
 });
