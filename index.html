@@ -2,182 +2,68 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Valentina, la Inconquistable</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valentina</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-  body{background:linear-gradient(#2b1055,#7597de);color:#fff;height:100dvh;overflow:hidden;text-align:center}
-  #inicio{position:fixed;inset:0;background:#160a2eee;z-index:50;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px}
-  #inicio h1{font-size:36px}
-  .modo{padding:20px;font-size:22px;border:none;border-radius:18px;font-weight:bold;color:#fff}
-  #btnPrueba{background:#444} #btnLive{background:#fe2c55}
-  #usuario{padding:16px;border-radius:999px;border:none;font-size:18px;text-align:center}
-  #barra{height:34px;background:#0008;margin:14px;border-radius:999px;overflow:hidden;position:relative}
-  #amor{height:100%;width:12%;background:linear-gradient(90deg,#ff2e63,#ff8fab);transition:width .6s}
-  #barra span{position:absolute;inset:0;line-height:34px;font-weight:bold;text-shadow:1px 1px 3px #000}
-  #ella{font-size:140px;line-height:1;filter:drop-shadow(0 10px 20px #0008)}
-  #mesa{background:#8b5a2b;margin:0 18px;padding:14px;border-radius:14px;border:4px solid #5d3a17}
-  #letrero{background:#fff3cd;color:#7a1f3d;font-size:34px;font-weight:900;padding:10px;border-radius:10px}
-  #comentario{margin:14px;background:#0009;padding:12px;border-radius:14px;min-height:50px}
-  #respuesta{margin:0 14px;background:#fff;color:#222;padding:16px;border-radius:18px;font-size:22px;font-weight:bold;min-height:74px}
-  #controles{position:fixed;bottom:0;left:0;right:0;display:none;gap:8px;padding:12px;background:#000c}
-  input{flex:1;padding:14px;border-radius:999px;border:none;font-size:16px}
-  button{padding:14px 18px;border:none;border-radius:999px;background:#fe2c55;color:#fff;font-weight:bold}
-  #full{position:fixed;top:58px;right:12px;z-index:9}
-  #estado{font-size:14px;opacity:.9}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#000;overflow:hidden}
+#valentina{width:100vw;height:100vh;object-fit:cover;display:block}
+#barra{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+#comentario{flex:1;padding:14px;border:none;border-radius:25px;font-size:16px;outline:none}
+#enviar{padding:14px 20px;border:none;border-radius:25px;background:#fe2c55;color:#fff;font-size:16px;font-weight:bold}
+#texto{position:fixed;top:20px;left:15px;right:15px;background:rgba(0,0,0,.65);color:#fff;padding:14px;border-radius:15px;font-size:19px;text-align:center;display:none}
 </style>
 </head>
 <body>
-
-<div id="inicio">
-  <div style="font-size:90px">👸🏻</div>
-  <h1>Valentina<br>la Inconquistable</h1>
-  <button class="modo" id="btnPrueba">🧪 Modo Prueba</button>
-  <input id="usuario" placeholder="Tu usuario de TikTok, sin @">
-  <button class="modo" id="btnLive">🔴 LIVE en TikTok</button>
-  <div id="estado"></div>
+<img id="valentina" src="fondo.jpg">
+<div id="texto"></div>
+<div id="barra">
+<input id="comentario" placeholder="Escribí un comentario...">
+<button id="enviar">Enviar</button>
 </div>
-
-<button id="full">📺</button>
-<div id="barra"><div id="amor"></div><span>💗 CONQUISTA <b id="pct">12%</b></span></div>
-<div id="ella">👸🏻</div>
-<div id="mesa"><div id="letrero">CONQUÍSTAME</div><div style="font-size:32px">🍋 🥤 🍋</div></div>
-<div id="comentario">Esperando comentarios...</div>
-<div id="respuesta">A ver... ¿quién se atreve?</div>
-
-<div id="controles">
-  <input id="texto" placeholder="Escribí un piropo, insulto...">
-  <button onclick="enviarPrueba()">Enviar</button>
-</div>
-
 <script>
-let amor=12, cola=[], hablando=false;
-
-// ---------- VOCES ----------
-function vozFemenina(){
-  const v=speechSynthesis.getVoices().filter(x=>x.lang.startsWith('es'));
-  return v.find(x=>/female|mujer|paulina|monica|mónica|lucia|lucía|elena|zira|sabina/i.test(x.name)) || v[0];
+const img=document.getElementById('valentina');
+const texto=document.getElementById('texto');
+const input=document.getElementById('comentario');
+['fondo.jpg','hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(s=>{new Image().src=s});
+let hablando=false;
+function elegir(a){return a[Math.floor(Math.random()*a.length)]}
+function responder(c){
+ c=c.toLowerCase();
+ if(/fea|tonta|idiota|callate|cállate|asco|odio/.test(c))
+  return{mueca:'enojada.jpg',frase:elegir(['¿Perdón? A mí no me hablás así.','Uy, qué valiente detrás de una pantalla.','Con esa actitud no conquistás ni un vaso de agua.'])};
+ if(/hermosa|linda|preciosa|guapa|te amo|me gustas|bonita/.test(c))
+  return{mueca:'beso.jpg',frase:elegir(['Mmm, eso me gustó. Seguí así.','Gracias, amor. Vos sí sabés conquistar.','Un beso para vos, por lindo.'])};
+ if(/precio|cuanto|cuánto|cuesta|limonada/.test(c))
+  return{mueca:'fria.jpg',frase:'La limonada es gratis si me conquistás. Si no, ni con plata.'};
+ if(/hola|buenas/.test(c))
+  return{mueca:'fondo.jpg',frase:elegir(['Hola. ¿Viniste a conquistarme o solo a mirar?','Hola, amor. Decime algo lindo.'])};
+ return{mueca:'fria.jpg',frase:elegir(['Ajá... ¿y eso se supone que me conquista?','Mmm, intentá de nuevo, pero con más onda.','Interesante. Seguí, te estoy escuchando.'])};
 }
-function hablar(texto, sexy){
-  return new Promise(res=>{
-    const u=new SpeechSynthesisUtterance(texto);
-    u.lang='es-ES';
-    if(sexy){ u.voice=vozFemenina(); u.rate=0.88; u.pitch=0.75; } // lenta y grave = sexy
-    else { u.rate=1.05; u.pitch=1.1; } // voz del comentario
-    bajarMusica(true);
-    u.onend=u.onerror=()=>{ bajarMusica(false); res(); };
-    speechSynthesis.speak(u);
-  });
-}
-speechSynthesis.getVoices();
-
-// ---------- MÚSICA DE FONDO (sin archivo, se genera sola) ----------
-let audio, ganancia, timerMusica;
-function iniciarMusica(){
-  if(audio) return;
-  audio=new (window.AudioContext||window.webkitAudioContext)();
-  ganancia=audio.createGain(); ganancia.gain.value=0.05; ganancia.connect(audio.destination);
-  const acordes=[[261,329,392],[220,261,329],[174,220,261],[196,246,293]]; // Do, Lam, Fa, Sol
-  let i=0;
-  const tocar=()=>{
-    acordes[i%4].forEach(f=>{
-      const o=audio.createOscillator(), g=audio.createGain();
-      o.type='sine'; o.frequency.value=f;
-      g.gain.setValueAtTime(0,audio.currentTime);
-      g.gain.linearRampToValueAtTime(0.33,audio.currentTime+0.4);
-      g.gain.linearRampToValueAtTime(0,audio.currentTime+2.4);
-      o.connect(g); g.connect(ganancia); o.start(); o.stop(audio.currentTime+2.5);
-    });
-    i++;
+function hablar(){
+ const c=input.value.trim();
+ if(!c||hablando)return;
+ input.value='';
+ const r=responder(c);
+ hablando=true;
+ texto.textContent=r.frase;
+ texto.style.display='block';
+ img.src=r.mueca;
+ setTimeout(()=>{
+  const voz=new SpeechSynthesisUtterance(r.frase);
+  voz.lang='es-ES';voz.rate=1;voz.pitch=1.2;
+  let boca=false;
+  const intervalo=setInterval(()=>{boca=!boca;img.src=boca?'hablando.jpg':'fondo.jpg'},180);
+  voz.onend=()=>{
+   clearInterval(intervalo);
+   img.src=r.mueca;
+   setTimeout(()=>{img.src='fondo.jpg';texto.style.display='none';hablando=false},1500);
   };
-  tocar(); timerMusica=setInterval(tocar,2400);
+  speechSynthesis.speak(voz);
+ },900);
 }
-function bajarMusica(bajar){
-  if(ganancia) ganancia.gain.linearRampToValueAtTime(bajar?0.012:0.05, audio.currentTime+0.3);
-}
-
-// ---------- RESPUESTAS ----------
-const caras={fria:'😐',elegante:'👸🏻',inalcanzable:'😌',sarcastica:'🙄',mala:'😒',gusto:'😏',enojo:'😠'};
-const R={
- saludo:[['fria','Ajá. Hola.'],['elegante','Buenas, querido. Puedes hablar.'],['inalcanzable','Hola. No te emociones, saludo a todos.'],['sarcastica','Wow, un hola. Qué conquista tan intensa.'],['mala','¿Solo viniste a decir hola? Qué flojo.'],['fria','Hola. Siguiente.'],['elegante','Te escucho. Sé breve y brillante.'],['sarcastica','Hola, hola. Ya casi me enamoro. Casi.']],
- piropo:[['fria','Ajá.'],['elegante','Gracias, querido. Puedes retirarte.'],['inalcanzable','Hermosa y fuera de tu alcance.'],['sarcastica','Qué original. Nadie me lo dijo en los últimos tres segundos.'],['mala','¿Eso es todo tu repertorio?'],['fria','Lo sé.'],['elegante','Lo aprecio. No lo suficiente, pero lo aprecio.'],['inalcanzable','Mírame, pero no me toques ni con palabras.'],['sarcastica','Anotado en mi lista de piropos repetidos.'],['gusto','Mmm... ese estuvo un poquito mejor.'],['mala','Mi abuela piropea mejor.'],['elegante','Encantador. Lástima que no me conquiste lo bonito, sino lo inteligente.']],
- insulto:[['enojo','Bloqueado. Ni en tus sueños.'],['mala','¿Eso te enseñaron en casa?'],['sarcastica','Qué valiente, insultando desde un celular.'],['inalcanzable','Tu opinión no llega hasta mi altura.'],['fria','Fuera.'],['elegante','La vulgaridad no entra a mi mesa.'],['mala','Siguiente, este ya se quemó solo.'],['sarcastica','Gracias por confirmar por qué estás soltero.']],
- gracioso:[['gusto','No me hagas reír, estoy en modo fría.'],['sarcastica','Ja. Casi sonrío. Casi.'],['gusto','Ok, eso sí me gustó un poco.'],['mala','Gracioso... pero no conquistador.'],['elegante','Tienes chispa, querido. Úsala mejor.'],['fria','Estuvo bueno. No lo repitas.']],
- pregunta:[['fria','Depende.'],['sarcastica','¿Esa es tu mejor pregunta?'],['inalcanzable','Mi vida privada no está en el menú.'],['elegante','Pregunta con clase y tal vez responda.'],['mala','Google sabe más que yo de eso.'],['gusto','Mmm, buena pregunta. Te doy un punto.']],
- regalo:[['gusto','Mmm... con regalos sí me convences un poco.'],['elegante','Qué detalle, querido. Sigue así.'],['inalcanzable','Un regalo no me compra... pero ayuda.'],['sarcastica','Wow, gastando en mí. Qué peligroso.'],['gusto','Eso sí me gustó. No te detengas.']],
- otro:[['fria','Ajá. ¿Y?'],['sarcastica','Fascinante. Siguiente.'],['inalcanzable','No entendí, pero tampoco me importa mucho.'],['elegante','Interesante. No suficiente, pero interesante.'],['mala','¿Eso era un intento de conquista?'],['gusto','Sigue hablando, a ver si mejoras.']]
-};
-let bolsas={};
-function sacar(cat){
-  if(!bolsas[cat]||!bolsas[cat].length) bolsas[cat]=[...R[cat]].sort(()=>Math.random()-.5);
-  return bolsas[cat].pop();
-}
-function clasificar(t){
-  t=t.toLowerCase();
-  if(/feo|fea|tonta|idiota|estupida|zorra|perra|odio|callate|cállate/.test(t))return'insulto';
-  if(/hermosa|bella|bonita|linda|preciosa|guapa|reina|diosa|ojos|sonrisa|enamora/.test(t))return'piropo';
-  if(/jaja|jeje|😂|🤣|chiste/.test(t))return'gracioso';
-  if(t.includes('?')||/cuantos|cuántos|donde|dónde|novio|soltera/.test(t))return'pregunta';
-  if(/^(hola|buenas|hey|hi)\b/.test(t))return'saludo';
-  return'otro';
-}
-
-// ---------- COLA: lee comentario y responde, uno por uno ----------
-async function procesar(){
-  if(hablando||!cola.length)return;
-  hablando=true;
-  const {nombre,texto,esRegalo}=cola.shift();
-  document.getElementById('comentario').textContent=(esRegalo?'🎁 ':'💬 ')+nombre+': '+texto;
-  await hablar(nombre+' dice: '+texto,false);
-
-  const cat=esRegalo?'regalo':clasificar(texto);
-  const [modo,frase]=sacar(cat);
-  document.getElementById('ella').textContent=caras[modo];
-  document.getElementById('respuesta').textContent=frase;
-  await hablar(frase,true);
-
-  amor+=cat==='insulto'?-8:cat==='regalo'?10:modo==='gusto'?6:cat==='piropo'?2:1;
-  amor=Math.max(0,Math.min(100,amor));
-  document.getElementById('amor').style.width=amor+'%';
-  document.getElementById('pct').textContent=amor+'%';
-  hablando=false; procesar();
-}
-function encolar(nombre,texto,esRegalo=false){ cola.push({nombre,texto,esRegalo}); procesar(); }
-
-// ---------- MODOS ----------
-document.getElementById('btnPrueba').onclick=()=>{
-  iniciarMusica();
-  document.getElementById('inicio').remove();
-  document.getElementById('controles').style.display='flex';
-};
-document.getElementById('btnLive').onclick=()=>{
-  const user=document.getElementById('usuario').value.trim().replace('@','');
-  if(!user){ document.getElementById('estado').textContent='Escribí tu usuario de TikTok primero'; return; }
-  iniciarMusica();
-  document.getElementById('inicio').remove(); // la prueba desaparece para siempre
-  document.getElementById('controles').remove();
-  document.getElementById('comentario').textContent='🔴 Conectando al LIVE de @'+user+'...';
-  conectarTikTok(user);
-};
-
-// Se conecta a TU servidor (la parte que hacemos después)
-function conectarTikTok(user){
-  const ws=new WebSocket('wss://TU-SERVIDOR.onrender.com/?user='+encodeURIComponent(user));
-  ws.onmessage=e=>{
-    const d=JSON.parse(e.data);
-    if(d.tipo==='comentario') encolar(d.nombre,d.texto);
-    if(d.tipo==='regalo') encolar(d.nombre,'te mandó '+d.regalo,true);
-  };
-  ws.onclose=()=>{ document.getElementById('comentario').textContent='⚠️ Se desconectó. Revisá que estés en LIVE.'; };
-}
-
-function enviarPrueba(){
-  const i=document.getElementById('texto');
-  if(!i.value.trim())return;
-  encolar('Tú',i.value.trim()); i.value='';
-}
-document.getElementById('texto').addEventListener('keydown',e=>{if(e.key==='Enter')enviarPrueba();});
-document.getElementById('full').onclick=()=>document.documentElement.requestFullscreen();
+document.getElementById('enviar').onclick=hablar;
+input.addEventListener('keydown',e=>{if(e.key==='Enter')hablar()});
 </script>
 </body>
 </html>
