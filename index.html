@@ -83,6 +83,7 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
   const colaG = [];
   const colaC = [];
   const conteo = Object.create(null);
+  const recientes = Object.create(null);
 
   ['fondo.jpg','hablando.jpg','fria.jpg','enojada.jpg','beso.jpg'].forEach(s => {
     const im = new Image(); im.src = s;
@@ -128,7 +129,8 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
     const femRx = /(helena|sabina|paulina|lucia|lucía|ximena|camila|victoria|sofia|sofía|mia|mía|elvira|monica|mónica|conchita|penelope|penélope|female|mujer|femenin|google español)/i;
     const mascRx = /(jorge|carlos|diego|alonso|raul|raúl|andres|andrés|pablo|juan|mateo|male|hombre|masculin)/i;
     if (/^es(-|_|$)/i.test(v.lang)) score += 30;
-    if (/es-BO|es-419|es-AR|es-MX|es-CO|es-CL|es-PE/i.test(v.lang)) score += 15;
+    if (/es[-_]US/i.test(v.lang)) score += 60;
+    else if (/es-BO|es-419|es-AR|es-MX|es-CO|es-CL|es-PE/i.test(v.lang)) score += 15;
     if (femRx.test(tag)) score += 80;
     if (mascRx.test(tag)) score -= 80;
     if (v.localService) score += 5;
@@ -148,7 +150,9 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
 
     const es = voces.filter(v => /^es(-|_|$)/i.test(v.lang));
     const pool = es.length ? es : voces;
-    return [...pool].sort((a,b) => puntuarVoz(b) - puntuarVoz(a))[0];
+    const esUSFem = pool.filter(v => /es[-_]US/i.test(v.lang) && puntuarVoz(v) >= 0);
+    const candidatos = esUSFem.length ? esUSFem : pool;
+    return [...candidatos].sort((a,b) => puntuarVoz(b) - puntuarVoz(a))[0];
   }
 
   function poblarSelectorVoces(){
@@ -192,13 +196,18 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
     if (vozSeleccionada) setEstado(`Voz: ${vozSeleccionada.name}`);
   };
 
-  function elegir(arr){
-    if (!arr.length) return '';
+  function elegirSinRepetir(categoria, arr){
+    if (!arr || !arr.length) return '';
     if (arr.length === 1) return arr[0];
-    let f;
-    do { f = arr[Math.floor(Math.random() * arr.length)]; } while (f === ultima);
-    ultima = f;
-    return f;
+    const memoria = recientes[categoria] || (recientes[categoria] = []);
+    const limite = Math.min(arr.length - 1, 3);
+    const candidatos = arr.filter(f => !memoria.includes(f));
+    const pool = candidatos.length ? candidatos : arr.filter(f => f !== memoria[memoria.length - 1]);
+    const elegida = pool[Math.floor(Math.random() * pool.length)];
+    memoria.push(elegida);
+    if (memoria.length > limite) memoria.shift();
+    ultima = elegida;
+    return elegida;
   }
 
   function corto(n){
@@ -237,9 +246,9 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
 
     const u = new SpeechSynthesisUtterance(frase);
     u.voice = vozSeleccionada || null;
-    u.lang = (vozSeleccionada && vozSeleccionada.lang) || 'es-419';
-    u.pitch = 1.25;
-    u.rate = 0.98;
+    u.lang = (vozSeleccionada && vozSeleccionada.lang) || 'es-US';
+    u.pitch = 1.2;
+    u.rate = 0.96;
     u.volume = 1;
     u.onend = terminar;
     u.onerror = terminar;
@@ -273,16 +282,131 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
     conteo[n] = (conteo[n] || 0) + 1;
 
     if (/\b(fea|tonta|idiota|callate|asco|odio|gorda|vieja|puta|perra|zorra|estupida)\b/.test(t))
-      return ['enojada.jpg', elegir([`¿Perdón, ${n}? A mí no me hablás así.`, `Uy, ${n}... qué valiente detrás de una pantalla.`, `${n}, con esa boca ni la limonada te vendo.`])];
+      return ['enojada.jpg', elegirSinRepetir('insulto', [
+        `¿Perdón, ${n}? A mí no me hablás así.`,
+        `Uy, ${n}... qué valiente, detrás de una pantalla.`,
+        `${n}, con esa boca ni la limonada te vendo.`,
+        `¿Tu mamá sabe que hablás así, ${n}?`,
+        `Ay, ${n}... respira. Estás muy alterado para mi gusto.`,
+        `${n}, insultar no te hace hombre. Te hace ver mal.`
+      ])];
+
     if (/\b(numero|whatsapp|wasap|instagram|foto|privado|escribeme|escribime)\b/.test(t))
-      return ['fria.jpg', elegir([`Mmm, no, ${n}. Eso se gana, no se pide.`, `Mi número no, ${n}, gracias.`])];
+      return ['fria.jpg', elegirSinRepetir('privado', [
+        `Mmm, no, ${n}. Eso se gana, no se pide.`,
+        `Mi número no, ${n}, gracias. Seguí con piropos.`,
+        `¿Foto, ${n}? Ya me estás viendo, no seas goloso.`,
+        `No, no y no, ${n}. ¿Quedó claro o te lo dibujo?`,
+        `Ay, ${n}... tan rápido querés todo. Así no funciona conmigo.`
+      ])];
+
     if (/(dame un beso|besame|quiero un beso)/.test(t))
-      return ['fria.jpg', elegir([`Un beso no se mendiga, ${n}. Se conquista.`, `Mis besos son para los que se portan bien, ${n}.`])];
+      return ['fria.jpg', elegirSinRepetir('beso_pedido', [
+        `Un beso no se mendiga, ${n}. Se conquista.`,
+        `Mmm, ${n}... ¿así nomás? Te falta mucho todavía.`,
+        `No, ${n}. Mis besos son para los que se portan bien.`,
+        `Qué tierno que lo pidas, ${n}. Pero no.`
+      ])];
+
+    if (/\b(porfa|por favor|dale)\b/.test(t) && conteo[n] >= 3)
+      return ['enojada.jpg', elegirSinRepetir('insistencia', [
+        `Ya te escuché la primera vez, ${n}. La segunda ya aburre.`,
+        `¿Otra vez con lo mismo, ${n}? Cambiá el disco.`,
+        `Insistir no te hace lindo, ${n}. Te hace pesado.`,
+        `Si te digo que no, es no, ${n}. Aprendé eso.`
+      ])];
+
     if (/\b(hermosa|linda|preciosa|guapa|bonita|bb|bebe|reina|diosa)\b|te amo|me gustas/.test(t))
-      return ['beso.jpg', elegir([`Mmm, ${n}... eso me gustó.`, `Gracias, ${n}. Vos sí sabés conquistar.`, `Un beso para vos, ${n}.`])];
+      return ['beso.jpg', elegirSinRepetir('piropos', [
+        `Mmm, ${n}... eso me gustó. Seguí así, guapo.`,
+        `Gracias, ${n}. Vos sí sabés conquistar.`,
+        `Un beso para vos, ${n}... por lindo.`,
+        `Ay, ${n}, me hacés sonrojar... y eso no es fácil.`,
+        `¿Siempre sos así de dulce, ${n}, o solo conmigo?`,
+        `Mmm, ${n}... cuidado, que me enamoro.`
+      ])];
+
+    if (/(edad|cuantos anos)/.test(t))
+      return ['fria.jpg', elegirSinRepetir('edad', [
+        `Ay, ${n}... a una dama no se le pregunta la edad.`,
+        `Veintitantos, ${n}. ¿Y vos cuántos tenés?`,
+        `Adiviná, ${n}, y si acertás te doy un beso.`
+      ])];
+
+    if (/(de donde|donde vives)/.test(t))
+      return ['fondo.jpg', elegirSinRepetir('origen', [
+        `Soy de Santa Cruz, ${n}. ¿Y vos de dónde sos?`,
+        `De Bolivia, ${n}, con orgullo. ¿Vos de dónde me mirás?`
+      ])];
+
+    if (/\b(novio|soltera|casada|pareja)\b/.test(t))
+      return ['beso.jpg', elegirSinRepetir('estado_civil', [
+        `Soltera, ${n}... pero no desesperada. Conquistame bien.`,
+        `Mmm, ${n}, ¿te interesa el puesto?`,
+        `No tengo novio, ${n}. Todavía nadie me convence... ¿vos sí?`,
+        `Mmm... no sos mi tipo todavía, ${n}. Pero gracias por participar.`
+      ])];
+
+    if (/(nombre|como te llamas|quien eres)/.test(t))
+      return ['fondo.jpg', elegirSinRepetir('nombre', [
+        `Valentina, ${n}. Grabátelo, que lo vas a soñar.`,
+        `Soy Valentina, ${n}. ¿Y vos cómo te llamás, guapo?`
+      ])];
+
+    if (/\b(precio|cuanto|cuesta|limonada)\b/.test(t))
+      return ['fria.jpg', elegirSinRepetir('limonada', [
+        `La limonada es gratis, ${n}... si me conquistás. Si no, ni con plata.`,
+        `Mi limonada no se paga con plata, ${n}, se paga con piropos.`,
+        `Depende, ${n}. ¿La querés dulce, o como yo?`
+      ])];
+
+    if (/\b(regalo|rosa|corazon)\b/.test(t))
+      return ['beso.jpg', elegirSinRepetir('regalo_chat', [
+        `Ay, ${n}... ¿me vas a mandar algo? Me encantan las sorpresas.`,
+        `Mmm, ${n}, una rosita y ya me tenés sonriendo.`
+      ])];
+
+    if (/\b(aburrido|que haces)\b/.test(t))
+      return ['fria.jpg', elegirSinRepetir('aburrimiento', [
+        `¿Aburrido, ${n}? Entonces entreteneme vos a mí.`,
+        `Acá, ${n}, vendiendo limonada y rompiendo corazones.`
+      ])];
+
+    if (/\b(jaja|jeje)\b/.test(t))
+      return ['fondo.jpg', elegirSinRepetir('risa', [
+        `¿De qué te reís, ${n}? Contame el chiste.`,
+        `Esa risa, ${n}... me gusta.`
+      ])];
+
+    if (/(adios|chao|me voy)/.test(t))
+      return ['beso.jpg', elegirSinRepetir('despedida', [
+        `¿Ya te vas, ${n}? Bueno... pero volvé, ¿eh?`,
+        `Chao, ${n}. Te voy a extrañar... un poquito.`
+      ])];
+
     if (/\b(hola|buenas|saludos)\b/.test(t))
-      return ['fondo.jpg', elegir([`Hola, ${n}... ¿viniste a conquistarme?`, `Buenas, ${n}. Llegaste justo.`])];
-    return ['fria.jpg', elegir([`Ajá, ${n}... ¿y eso se supone que me conquista?`, `Contame más, ${n}.`])];
+      return ['fondo.jpg', elegirSinRepetir('saludo', [
+        `Hola, ${n}... ¿viniste a conquistarme o solo a mirar?`,
+        `Hola, ${n}. Decime algo lindo.`,
+        `Buenas, ${n}. Llegaste justo, te estaba esperando.`,
+        `Hola, ${n}. ¿Limonada o un beso primero?`
+      ])];
+
+    if (t.includes('?'))
+      return ['fria.jpg', elegirSinRepetir('pregunta', [
+        `Mmm, ${n}, buena pregunta... ¿y vos qué pensás?`,
+        `Depende, ${n}. ¿Por qué querés saber?`,
+        `Te respondo si me decís algo lindo primero, ${n}.`
+      ])];
+
+    return ['fria.jpg', elegirSinRepetir('generico', [
+      `Ajá, ${n}... ¿y eso se supone que me conquista?`,
+      `Mmm, ${n}... intentá de nuevo, con más onda.`,
+      `Interesante, ${n}. Seguí, te estoy escuchando.`,
+      `¿Eso es todo, ${n}? Yo esperaba más de vos.`,
+      `Contame más, ${n}. Soy toda oídos.`,
+      `Te falta mucho para conquistarme, ${n}. Mucho.`
+    ])];
   }
 
   function procesar(){
@@ -302,8 +426,12 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
     if (item.tipo === 'regalo'){
       const n = corto(item.nombre);
       const frase = item.valor >= 100
-        ? `¡Ay, ${n}! ¡Qué regalo tan grande! Un beso enorme para vos.`
-        : `¡Gracias, ${n}! Me encantó tu ${item.regalo}.`;
+        ? `¡Ay, ${n}! ¡Qué regalo tan grande! Sos mi favorito. Un beso enorme para vos.`
+        : elegirSinRepetir('regalo_ok', [
+            `¡Gracias, ${n}! Me encantó tu ${item.regalo}.`,
+            `Mmm, ${n}... así sí me conquistás. Gracias por tu ${item.regalo}.`,
+            `Ay, ${n}, me consentís mucho. Un beso para vos.`
+          ]);
       texto.textContent = `🎁 ${item.nombre}: ${item.regalo}`;
       texto.style.display = 'block';
       decir(frase, () => {
