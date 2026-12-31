@@ -336,7 +336,8 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
     if (/(de donde|donde vives)/.test(t))
       return ['fondo.jpg', elegirSinRepetir('origen', [
         `Soy de Santa Cruz, ${n}. ¿Y vos de dónde sos?`,
-        `De Bolivia, ${n}, con orgullo. ¿Vos de dónde me mirás?`
+        `De Bolivia, ${n}, con orgullo. ¿Vos de dónde me mirás?`,
+        `Acá firme en Santa Cruz, ${n}. ¿Qué tal por tu lado?`
       ])];
 
     if (/\b(novio|soltera|casada|pareja)\b/.test(t))
@@ -350,7 +351,8 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
     if (/(nombre|como te llamas|quien eres)/.test(t))
       return ['fondo.jpg', elegirSinRepetir('nombre', [
         `Valentina, ${n}. Grabátelo, que lo vas a soñar.`,
-        `Soy Valentina, ${n}. ¿Y vos cómo te llamás, guapo?`
+        `Soy Valentina, ${n}. ¿Y vos cómo te llamás, guapo?`,
+        `Valentina, ${n}. Y no me la hago fácil.`
       ])];
 
     if (/\b(precio|cuanto|cuesta|limonada)\b/.test(t))
@@ -363,25 +365,29 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
     if (/\b(regalo|rosa|corazon)\b/.test(t))
       return ['beso.jpg', elegirSinRepetir('regalo_chat', [
         `Ay, ${n}... ¿me vas a mandar algo? Me encantan las sorpresas.`,
-        `Mmm, ${n}, una rosita y ya me tenés sonriendo.`
+        `Mmm, ${n}, una rosita y ya me tenés sonriendo.`,
+        `Me gusta cuando llegan detalles, ${n}.`
       ])];
 
     if (/\b(aburrido|que haces)\b/.test(t))
       return ['fria.jpg', elegirSinRepetir('aburrimiento', [
         `¿Aburrido, ${n}? Entonces entreteneme vos a mí.`,
-        `Acá, ${n}, vendiendo limonada y rompiendo corazones.`
+        `Acá, ${n}, vendiendo limonada y rompiendo corazones.`,
+        `Mirando quién tiene chispa de verdad, ${n}.`
       ])];
 
     if (/\b(jaja|jeje)\b/.test(t))
       return ['fondo.jpg', elegirSinRepetir('risa', [
         `¿De qué te reís, ${n}? Contame el chiste.`,
-        `Esa risa, ${n}... me gusta.`
+        `Esa risa, ${n}... me gusta.`,
+        `Compartí el chiste, ${n}, no seas egoísta.`
       ])];
 
     if (/(adios|chao|me voy)/.test(t))
       return ['beso.jpg', elegirSinRepetir('despedida', [
         `¿Ya te vas, ${n}? Bueno... pero volvé, ¿eh?`,
-        `Chao, ${n}. Te voy a extrañar... un poquito.`
+        `Chao, ${n}. Te voy a extrañar... un poquito.`,
+        `Cuidate, ${n}. Acá te espero.`
       ])];
 
     if (/\b(hola|buenas|saludos)\b/.test(t))
@@ -405,7 +411,17 @@ html,body{width:100%;height:100dvh;background:#000;overflow:hidden;color:#fff}
       `Interesante, ${n}. Seguí, te estoy escuchando.`,
       `¿Eso es todo, ${n}? Yo esperaba más de vos.`,
       `Contame más, ${n}. Soy toda oídos.`,
-      `Te falta mucho para conquistarme, ${n}. Mucho.`
+      `Te falta mucho para conquistarme, ${n}. Mucho.`,
+      `No me convenciste todavía, ${n}.`,
+      `Paso, ${n}... tirá algo que valga la pena.`,
+      `¿En serio eso ibas a decir, ${n}?`,
+      `Te leo, ${n}, pero no me movés ni un pelo.`,
+      `Cambiá la estrategia, ${n}, así no suma.`,
+      `Mmm... flojo el intento, ${n}.`,
+      `Qué misterio traés hoy, ${n}.`,
+      `Sigo esperando el remate, ${n}.`,
+      `Anotado, ${n}... pero seguís atrás.`,
+      `Hablame con más actitud, ${n}.`
     ])];
   }
 
